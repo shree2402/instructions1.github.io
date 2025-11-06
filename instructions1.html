@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Q&A (PC/Chrome Version)</title>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 15px;
+            background-color: #f7f7f7;
+        }
+        #container {
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 10px;
+        }
+        #context-text {
+            font-size: 1.1em;
+        }
+        #listen-button {
+            font-size: 1.2em;
+            padding: 12px 20px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        .qa-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        #answer-display {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="container">
+        <h1>Article to Read</h1>
+        
+        <div id="context-text">
+            <p>The solar system is a gravitationally bound system of the Sun and the objects that orbit it. It formed 4.6 billion years ago from the gravitational collapse of a giant interstellar molecular cloud.</p>
+            <p>The four inner system planets are Mercury, Venus, Earth and Mars, which are terrestrial planets.</p>
+            <p>The four outer system planets are Jupiter, Saturn, Uranus and Neptune. Jupiter and Saturn are gas giants. The two outermost planets, Uranus and Neptune, are ice giants.</p>
+        </div>
+
+        <hr>
+        
+        <button id="listen-button">🎤 Ask a Question</button>
+
+        <div class="qa-box">
+            <strong>Your Question:</strong>
+            <div id="question-display">...</div>
+        </div>
+
+        <div class="qa-box">
+            <strong>Answer:</strong>
+            <div id="answer-display">...</div>
+        </div>
+    </div>
+
+    <script>
+        
+        // --- Part 1: Connect to HTML ---
+        const listenButton = document.getElementById('listen-button');
+        const questionDisplay = document.getElementById('question-display');
+        const answerDisplay = document.getElementById('answer-display');
+        
+        const contextText = document.getElementById('context-text').innerText;
+        const sentences = contextText.split(/[.?!]/g);
+
+        // --- Part 2: The "Ears" (Speech-to-Text) ---
+        // THIS IS THE PART MAGIC LEAP BLOCKS
+        
+        window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (!window.SpeechRecognition) {
+            listenButton.disabled = true;
+            listenButton.textContent = "Browser Not Supported";
+            alert("Sorry, your browser doesn't support speech recognition.");
+        } else {
+            const recognition = new SpeechRecognition();
+
+            listenButton.addEventListener('click', () => {
+                questionDisplay.textContent = "Listening...";
+                answerDisplay.textContent = "...";
+                recognition.start(); // Turn on the microphone
+            });
+
+            recognition.onresult = (event) => {
+                const questionText = event.results[0][0].transcript;
+                questionDisplay.textContent = questionText;
+                
+                // Find and speak the answer
+                const answerText = findAnswer(questionText);
+                answerDisplay.textContent = answerText;
+                speak(answerText);
+            };
+            
+            recognition.onerror = (event) => {
+                questionDisplay.textContent = "Error listening: " + event.error;
+            };
+        }
+
+        // --- Part 3: The "Brain" (Finds Answer) ---
+        
+        function findAnswer(question) {
+            const questionWords = question.toLowerCase().split(' ');
+            let bestSentence = "Sorry, I could not find an answer in the text.";
+            let maxMatches = 0;
+
+            for (const sentence of sentences) {
+                let currentMatches = 0;
+                for (const word of questionWords) {
+                    if (word.length > 2 && sentence.toLowerCase().includes(word)) {
+                        currentMatches++;
+                    }
+                }
+                if (currentMatches > maxMatches) {
+                    maxMatches = currentMatches;
+                    bestSentence = sentence.trim();
+                }
+            }
+            if(maxMatches > 0 && !bestSentence.endsWith('.')) {
+                bestSentence += '.';
+            }
+            return bestSentence;
+        }
+
+        // --- Part 4: The "Mouth" (Text-to-Speech) ---
+        // (Magic Leap might also block this, as we discovered)
+        
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+
+    </script>
+</body>
+</html>
